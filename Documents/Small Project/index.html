@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QA Officers Mini Sandbox (Supabase Live)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 p-6 max-w-4xl mx-auto">
+
+  <header class="mb-6">
+    <h1 class="text-2xl font-bold text-red-900">QA Officers — Mini Live Database</h1>
+    <p class="text-sm text-slate-500">Connected live to Supabase PostgreSQL</p>
+  </header>
+
+  <!-- Add New Officer Form -->
+  <form id="officerForm" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+    <div>
+      <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Name *</label>
+      <input id="name" required placeholder="Juan Dela Cruz" class="w-full border rounded-lg px-3 py-2 text-sm" />
+    </div>
+    <div>
+      <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Unit *</label>
+      <input id="unit" required placeholder="College of Science" class="w-full border rounded-lg px-3 py-2 text-sm" />
+    </div>
+    <div>
+      <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Appointment Status</label>
+      <select id="appointment_status" class="w-full border rounded-lg px-3 py-2 text-sm">
+        <option value="Active">Active</option>
+        <option value="Renewed">Renewed</option>
+        <option value="Replaced">Replaced</option>
+        <option value="Lapsed">Lapsed</option>
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Start Date</label>
+      <input id="start_date" type="date" class="w-full border rounded-lg px-3 py-2 text-sm" />
+    </div>
+    <div>
+      <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">End Date</label>
+      <input id="end_date" type="date" class="w-full border rounded-lg px-3 py-2 text-sm" />
+    </div>
+    <div>
+      <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Remarks</label>
+      <input id="remarks" placeholder="e.g., Initial appointment" class="w-full border rounded-lg px-3 py-2 text-sm" />
+    </div>
+    <div class="md:col-span-3 flex justify-end">
+      <button type="submit" class="bg-red-900 hover:bg-red-800 text-white text-sm font-medium px-5 py-2 rounded-lg">
+        + Save to Supabase
+      </button>
+    </div>
+  </form>
+
+  <!-- Live Database Table -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+    <table class="w-full text-left text-sm">
+      <thead class="bg-slate-100 text-xs uppercase text-slate-600 border-b">
+        <tr>
+          <th class="p-3">Name</th>
+          <th class="p-3">Unit</th>
+          <th class="p-3">Status</th>
+          <th class="p-3">Start Date</th>
+          <th class="p-3">End Date</th>
+          <th class="p-3">Remarks</th>
+          <th class="p-3 text-right">Action</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody" class="divide-y divide-slate-100">
+        <tr><td colspan="7" class="p-4 text-center text-slate-400">Loading records from Supabase...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    // PASTE YOUR SUPABASE CREDENTIALS HERE:
+    const SUPABASE_URL = sb_publishable_7HNJFf2jx5JN06Nc7PpqPg_CM2lg03b;
+    const SUPABASE_ANON_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJwcGd4YnZ5emRqa3lxbWpxdHNxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3NTczODUsImV4cCI6MjExMTMzMzM4NX0.pjxbxo-W3GZ8-VyKfvCa5U5KHLCpaE09-fhI60jd5b8;
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // 1. Read records from Supabase
+    async function loadRecords() {
+      const { data, error } = await db
+        .from("qa_mini_test")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      const tbody = document.getElementById("tableBody");
+      if (error) {
+        tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-red-600">Error: ${error.message}</td></tr>`;
+        return;
+      }
+      if (!data.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-slate-400">No records yet. Add one above!</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = data.map(row => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-3 font-medium">${row.name}</td>
+          <td class="p-3">${row.unit}</td>
+          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">${row.appointment_status}</span></td>
+          <td class="p-3">${row.start_date || "-"}</td>
+          <td class="p-3">${row.end_date || "-"}</td>
+          <td class="p-3 text-slate-500">${row.remarks || "-"}</td>
+          <td class="p-3 text-right">
+            <button onclick="deleteRecord('${row.id}')" class="text-xs text-red-600 hover:underline">Delete</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    // 2. Insert record into Supabase
+    document.getElementById("officerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById("name").value.trim(),
+        unit: document.getElementById("unit").value.trim(),
+        appointment_status: document.getElementById("appointment_status").value,
+        start_date: document.getElementById("start_date").value || null,
+        end_date: document.getElementById("end_date").value || null,
+        remarks: document.getElementById("remarks").value.trim()
+      };
+
+      const { error } = await db.from("qa_mini_test").insert([payload]);
+      if (error) return alert("Save failed: " + error.message);
+
+      e.target.reset();
+      loadRecords();
+    });
+
+    // 3. Delete record from Supabase
+    async function deleteRecord(id) {
+      await db.from("qa_mini_test").delete().eq("id", id);
+      loadRecords();
+    }
+
+    loadRecords();
+  </script>
+</body>
+</html>
